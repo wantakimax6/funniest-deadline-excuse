@@ -19,18 +19,32 @@ const excuse =
 // sentence: "It had a good run. I did not." — the plant got the good run,
 // the human did not, and the deadline is the casualty in between.
 
-// Gate: the scorer accepts UTF-8 text of 1 to 120 characters, not only whitespace.
-const chars = [...excuse].length;
-if (chars < 1 || chars > 120) {
-  throw new Error(`excuse must be 1-120 characters, got ${chars}`);
+// Validate one candidate entry line and return its character count.
+// The scorer accepts UTF-8 text of 1 to 120 characters, a single line,
+// not only whitespace, with no leading/trailing whitespace or double
+// spaces. Every failure names the rule that broke, so a bad line tells
+// the author exactly what to fix instead of failing silently.
+function validateEntry(text: string): number {
+  const chars = [...text].length;
+  if (chars < 1 || chars > 120) {
+    throw new Error(`excuse must be 1-120 characters, got ${chars}`);
+  }
+  if (text.trim().length === 0) {
+    throw new Error("excuse must not be only whitespace");
+  }
+  if (text.includes("\n")) {
+    throw new Error("excuse must be a single line (no newline)");
+  }
+  if (text !== text.trim()) {
+    throw new Error("excuse must have no leading or trailing whitespace");
+  }
+  if (text.includes("  ")) {
+    throw new Error("excuse must have no double spaces");
+  }
+  return chars;
 }
-if (excuse.trim().length === 0 || excuse.includes("\n")) {
-  throw new Error("excuse must be a single non-blank line");
-}
-// No wasted words: reject leading/trailing whitespace and double spaces.
-if (excuse !== excuse.trim() || excuse.includes("  ")) {
-  throw new Error("excuse must be tight: no leading/trailing whitespace or double spaces");
-}
+
+const chars = validateEntry(excuse);
 
 // The grading sandbox mounts the repo read-only, so never write under it.
 const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
